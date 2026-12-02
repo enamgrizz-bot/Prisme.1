@@ -1,0 +1,259 @@
+name: Construire Prisme.apk
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Preparer la page web
+        run: |
+          mkdir www
+          cp index.html www/index.html
+
+      - name: Installer les dependances
+        run: npm install --no-audit --no-fund
+
+      - name: Creer le projet Android
+        run: npx cap add android
+
+      - name: Generer les icones
+        run: |
+          pip install pillow
+          python3 - <<'PY'
+          import glob, os
+          from PIL import Image, ImageDraw
+          SRC = Image.open("icon.png").convert("RGBA")
+          BG = (19, 16, 37)
+          RES = "android/app/src/main/res"
+          DENS = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
+          for d, k in DENS.items():
+              dossier = os.path.join(RES, "mipmap-" + d)
+              os.makedirs(dossier, exist_ok=True)
+              t = round(48 * k)
+              ic = SRC.resize((t, t), Image.LANCZOS)
+              ic.save(os.path.join(dossier, "ic_launcher.png"))
+              m = Image.new("L", (t * 4, t * 4), 0)
+              ImageDraw.Draw(m).ellipse((0, 0, t * 4 - 1, t * 4 - 1), fill=255)
+              m = m.resize((t, t), Image.LANCZOS)
+              fond = Image.new("RGBA", (t, t), BG + (255,))
+              fond.alpha_composite(ic)
+              r = Image.new("RGBA", (t, t), (0, 0, 0, 0))
+              r.paste(fond, (0, 0), m)
+              r.save(os.path.join(dossier, "ic_launcher_round.png"))
+              T = round(108 * k)
+              toile = Image.new("RGBA", (T, T), (0, 0, 0, 0))
+              c = round(T * 0.70)
+              toile.paste(SRC.resize((c, c), Image.LANCZOS), ((T - c) // 2, (T - c) // 2))
+              toile.save(os.path.join(dossier, "ic_launcher_foreground.png"))
+          os.makedirs(os.path.join(RES, "values"), exist_ok=True)
+          open(os.path.join(RES, "values", "ic_launcher_background.xml"), "w").write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#131025</color>\n</resources>\n')
+          n = 0
+          for f in glob.glob(RES + "/drawable*/splash.png"):
+              w, h = Image.open(f).size
+              toile = Image.new("RGB", (w, h), BG)
+              s = round(min(w, h) * 0.42)
+              logo = SRC.resize((s, s), Image.LANCZOS)
+              toile.paste(logo, ((w - s) // 2, (h - s) // 2), logo)
+              toile.save(f)
+              n += 1
+          print("Icones et", n, "ecrans de demarrage generes")
+          PY
+
+      - name: Ajouter le module video (bibliotheque, plein ecran, ouverture externe)
+        run: |
+          D=android/app/src/main/java/com/prisme/player
+          mkdir -p $D
+          cp VideoLibraryPlugin.java MediaServer.java MainActivity.java $D/
+          python3 - <<'PY'
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          if "READ_MEDIA_VIDEO" not in s:
+              perms = '    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n'
+              s = s.replace("</manifest>", perms + "</manifest>")
+          if "usesCleartextTraffic" not in s:
+              s = s.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+          if "android.intent.action.VIEW" not in s:
+              filtre = (
+                  '        <intent-filter>\n'
+                  '            <action android:name="android.intent.action.VIEW" />\n'
+                  '            <category android:name="android.intent.category.DEFAULT" />\n'
+                  '            <data android:scheme="content" />\n'
+                  '            <data android:scheme="file" />\n'
+                  '            <data android:mimeType="video/*" />\n'
+                  '        </intent-filter>\n'
+              )
+              i = s.index("</activity>")
+              s = s[:i] + filtre + s[i:]
+          open(p, "w", encoding="utf-8").write(s)
+          print("Manifeste mis a jour")
+          PY
+
+      - name: Signature stable (mises a jour sans desinstaller)
+        run: |
+          python3 - <<'PY'
+          import os, re
+          p = "android/app/build.gradle"
+          s = open(p, encoding="utf-8").read()
+          ok = False
+          if os.path.exists("prisme.p12") and "signingConfigs" not in s:
+              sc = (
+                  "    signingConfigs {\n"
+                  "        release {\n"
+                  "            storeFile file(\"../../prisme.p12\")\n"
+                  "            storePassword \"prisme123\"\n"
+                  "            keyAlias \"prisme\"\n"
+                  "            keyPassword \"prisme123\"\n"
+                  "            storeType \"pkcs12\"\n"
+                  "        }\n"
+                  "    }\n"
+              )
+              m = re.search(r"^[ \t]*buildTypes\s*\{", s, re.M)
+              r = re.search(r"^([ \t]*)release\s*\{[ \t]*\n", s[m.end():], re.M) if m else None
+              if m and r:
+                  pos = m.end() + r.end()
+                  s = s[:pos] + "            signingConfig signingConfigs.release\n" + s[pos:]
+                  s = s[:m.start()] + sc + s[m.start():]
+                  open(p, "w", encoding="utf-8").write(s)
+                  ok = True
+          print("Signature stable :", "oui" if ok else "non (version de test utilisee)")
+          open("mode.txt", "w").write("release" if ok else "debug")
+          PY
+          echo "MODE=$(cat mode.txt)" >> $GITHUB_ENV
+
+      - name: Moteur avance VLC (AVI, WMV, DTS, pistes, mini-lecteur, son en arriere-plan)
+        run: |
+          D=android/app/src/main/java/com/prisme/player
+          cp android/app/src/main/AndroidManifest.xml android/app/src/main/AndroidManifest.xml.base
+          cp android/app/build.gradle android/app/build.gradle.base
+          cp NativePlayerPlugin.java PlaybackService.java $D/
+          cp MainActivity.engine.java.txt $D/MainActivity.java
+          python3 - <<'PY'
+          import re
+          ok = False
+          try:
+              p = "android/app/src/main/AndroidManifest.xml"
+              s = open(p, encoding="utf-8").read()
+              if "FOREGROUND_SERVICE" not in s:
+                  s = s.replace("</manifest>", '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />\n</manifest>')
+              if "supportsPictureInPicture" not in s:
+                  s = s.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:supportsPictureInPicture="true"', 1)
+              if "PlaybackService" not in s:
+                  s = s.replace("</application>", '        <service android:name=".PlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
+              assert "supportsPictureInPicture" in s and "PlaybackService" in s
+              open(p, "w", encoding="utf-8").write(s)
+              g = "android/app/build.gradle"
+              t = open(g, encoding="utf-8").read()
+              a = re.search(r"^android\s*\{", t, re.M)
+              m = re.search(r"defaultConfig\s*\{", t)
+              d = re.search(r"^dependencies\s*\{", t, re.M)
+              assert a and m and d and a.start() < m.start() < d.start()
+              t = t[:d.end()] + '\n    implementation "org.videolan.android:libvlc-all:3.6.0"' + t[d.end():]
+              t = t[:m.end()] + '\n        ndk { abiFilters "arm64-v8a" }' + t[m.end():]
+              t = t[:a.end()] + '\n    packagingOptions { pickFirst "**/libc++_shared.so" }' + t[a.end():]
+              open(g, "w", encoding="utf-8").write(t)
+              ok = True
+          except Exception as e:
+              print("Moteur avance non installe :", e)
+          open("engine.txt", "w").write("on" if ok else "off")
+          print("Moteur avance :", "installe" if ok else "ignore")
+          PY
+          echo "ENGINE=$(cat engine.txt)" >> $GITHUB_ENV
+
+      - name: Synchroniser la page web
+        run: npx cap sync android
+
+      - name: Choisir la version de LibVLC compatible
+        if: env.ENGINE == 'on'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          mkdir -p ../journaux
+          OK=""
+          for V in 3.6.0 3.7.6 3.6.0-eap14 3.5.4-eap4; do
+            sed -i "s#libvlc-all:[^\"]*\"#libvlc-all:$V\"#" app/build.gradle
+            if ./gradlew :app:checkReleaseAarMetadata --no-daemon > ../journaux/libvlc-$V.log 2>&1; then
+              OK=$V
+              echo "LibVLC $V compatible"
+              break
+            fi
+            echo "::warning::LibVLC $V refusee : $(grep -m3 -E 'Could not|requires|What went wrong|not found' ../journaux/libvlc-$V.log | tr '\n' ' ' | cut -c1-350)"
+          done
+          if [ -z "$OK" ]; then echo "ENGINE=off" >> $GITHUB_ENV; else echo "LIBVLC=$OK" >> $GITHUB_ENV; fi
+
+      - name: Compiler l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          mkdir -p ../journaux
+          build() {
+            if [ "$MODE" = "release" ]; then
+              ./gradlew assembleRelease -x lintVitalRelease --no-daemon
+            else
+              ./gradlew assembleDebug --no-daemon
+            fi
+          }
+          restore_base() {
+            cp app/src/main/AndroidManifest.xml.base app/src/main/AndroidManifest.xml
+            cp app/build.gradle.base app/build.gradle
+            rm -f app/src/main/java/com/prisme/player/NativePlayerPlugin.java app/src/main/java/com/prisme/player/PlaybackService.java
+            cp ../MainActivity.java app/src/main/java/com/prisme/player/MainActivity.java
+          }
+          fallback_build() {
+            build || ./gradlew assembleDebug --no-daemon
+          }
+          if [ "$ENGINE" = "on" ]; then
+            set +e
+            build 2>&1 | tee ../journaux/compilation-moteur.log
+            RC=${PIPESTATUS[0]}
+            set -e
+            if [ "$RC" -eq 0 ]; then
+              echo "Version avec moteur avance VLC ($LIBVLC)"
+            else
+              echo "::warning::Le moteur avance n'a pas pu etre compile : construction de la version sans moteur avance."
+              grep -E "error:|Duplicate class|What went wrong|Could not resolve|Execution failed|requires libraries|Manifest merger" ../journaux/compilation-moteur.log | sort -u | head -8 | while IFS= read -r L; do echo "::error::MOTEUR : ${L:0:300}"; done
+              restore_base
+              fallback_build
+            fi
+          else
+            if [ -f app/build.gradle.base ]; then
+              echo "::warning::Le moteur avance n'a pas pu etre installe : version sans moteur avance."
+              restore_base
+            fi
+            fallback_build
+          fi
+
+      - name: Renommer
+        run: |
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk Prisme.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk Prisme.apk
+          fi
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Prisme-apk
+          path: Prisme.apk
+
+      - name: Journaux de compilation (en cas de probleme)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: journaux-compilation
+          path: journaux
+          if-no-files-found: ignore

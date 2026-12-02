@@ -1,0 +1,115 @@
+PRISME – APK Android depuis votre téléphone (sans PC)  –  version 1.6
+=====================================================================
+
+NOUVEAUTÉ MAJEURE DE LA VERSION 1.4 : MOTEUR DE LECTURE AVANCÉ (LibVLC, le moteur de VLC)
+  - Lit AVI, WMV, FLV, MKV, MPEG, DTS/AC3… que le téléphone seul ne sait pas lire.
+    Il se déclenche tout seul quand une vidéo est illisible (mode « Automatique »).
+  - Choix de la piste audio et des sous-titres intégrés au fichier :
+    bouton ⋮ du lecteur > « Pistes audio et sous-titres ».
+  - Mini-lecteur (image dans l'image) : bouton « mini-lecteur » des commandes.
+  - Son en arrière-plan et mini-lecteur automatique en quittant l'application :
+    ⋮ > « En quittant l'application » (pause / son en arrière-plan / mini-lecteur).
+  - ⋮ > « Moteur de lecture » : Automatique (recommandé) ou Avancé pour toutes les vidéos.
+  Le moteur avancé ajoute environ 30 Mo à l'application (téléphones 64 bits).
+
+NOUVEAUTÉ DE LA VERSION 1.6 : STUDIO DE MONTAGE AU STYLE CAPCUT / FILMORA
+  Comment l'ouvrir :
+   - Éditer une vidéo : bouton ⋮ d'une vidéo (ou du lecteur) > « Éditer la vidéo ».
+   - Créer un film : bouton « clap » en haut de la bibliothèque, ou sélectionnez
+     plusieurs vidéos (appui long) puis touchez le bouton « clap » de la barre du haut.
+  Disposition (de haut en bas) :
+   - Barre du haut : fermer, qualité d'export (480p/720p/1080p) et bouton « Exporter ».
+   - Grand aperçu, puis barre de lecture : temps, bouton lecture au centre, annuler / rétablir.
+   - Ligne de temps : tête de lecture blanche au centre, vous faites DÉFILER la ligne de
+     temps pour vous déplacer ; règle graduée, pellicule de vignettes sur chaque clip,
+     durée affichée, pincez pour zoomer/dézoomer. Marqueur blanc entre deux clips = transition
+     (touchez-le pour la changer). Barres sous la piste : musique (vert), textes (violet),
+     effets (bleu), filtre (orange) ; touchez-les pour les modifier. Bouton « + » en bout de piste.
+   - Barre d'outils à icônes : Ajouter, Modèles, Filtres, Effets, Transitions, Texte, Audio, Format.
+     Touchez un clip : les outils deviennent Scinder, Vitesse, Volume (ou Durée pour une photo),
+     Filtre, Effets, Transition, Dupliquer, Reculer, Avancer, Supprimer. Tirez les poignées
+     blanches pour couper le début/la fin. Les réglages s'ouvrent dans un panneau qui monte du
+     bas (✓ pour valider).
+  Contenu :
+   - 13 modèles : Cinéma, Vintage 8 mm, Rétro VHS, Néon nocturne, Voyage ensoleillé, Sport
+     dynamique, Souvenirs doux, Noir & blanc classique, Clip musical, Rêverie, Documentaire,
+     Story verticale 9:16, Carré réseaux sociaux.
+   - 16 filtres : Original, Noir & blanc, Sépia, Vintage, Froid, Chaud, Vif, Contraste,
+     Délavé, Dramatique, Néon, Cinéma, Rêve, Nuit, Coucher de soleil, Négatif.
+   - 14 effets (3 combinables) : Vignette, Grain de film, Flou, Pixelisation, Miroir,
+     Glitch, Rétro VHS, Tremblement, Zoom pulsé, Lueur, Flash, Bandes cinéma,
+     Ondulation, Zoom lent.
+   - 16 transitions : Fondu enchaîné, Fondu au noir/blanc, 4 glissements, Zoom avant/arrière,
+     Rotation, Volets, Iris, Pixelisation, Éclair, Coupure franche (durée réglable ;
+     globale ou pour un seul passage).
+   - Photos et vidéos, titre + sous-titre + texte de fin (4 styles), musique de votre
+     téléphone (fondu final), formats 16:9 / 9:16 / 1:1 / 4:3.
+   - « Exporter » : le film est enregistré dans Films > Prisme et se lance.
+  À SAVOIR : l'exportation se fait EN TEMPS RÉEL (1 minute de film = environ 1 minute) ;
+  gardez l'application ouverte (l'écran reste allumé). Le montage utilise le moteur du
+  téléphone : les vidéos AVI/WMV… ne peuvent pas être montées (elles restent lisibles
+  dans le lecteur). Choisissez 480p ou 720p sur un téléphone modeste.
+
+CORRECTIONS DE LA VERSION 1.4.1
+  - Le moteur avancé ne se compilait pas : une erreur dans NativePlayerPlugin.java
+    (type de donnée de LibVLC) est corrigée. Remplacez ce fichier.
+  - Les avertissements GitHub « Node.js 20 is deprecated » et « setup-java v4 is
+    deprecated » sont supprimés (apk.yml utilise maintenant les actions à jour).
+  - La version de LibVLC est choisie automatiquement parmi plusieurs (3.6.0, 3.7.6…).
+  - Si le moteur avancé échoue encore, la cause s'affiche dans l'onglet « Actions » :
+    lignes rouges « MOTEUR : … » dans « Annotations », et le journal complet dans
+    « Artifacts » > « journaux-compilation ». Envoyez-moi une capture de ces lignes.
+
+COMMENT SAVOIR SI LE MOTEUR AVANCÉ EST BIEN INCLUS ?
+  GitHub essaie d'abord de compiler avec le moteur avancé. Si cela échoue, il fabrique
+  automatiquement la version sans moteur avancé (l'APK reste utilisable) et affiche un
+  avertissement jaune « Le moteur avance n'a pas pu etre compile ». Dans l'application,
+  si le menu ⋮ du lecteur affiche « Moteur de lecture » et « Pistes audio et
+  sous-titres », le moteur est présent. Taille de l'APK : environ 4 Mo sans moteur,
+  plus de 30 Mo avec.
+
+DÉJÀ PRÉSENT : dossiers, favoris, récents, suppression, sélection multiple, dispositions
+  (grille, compacte, liste, grandes vignettes), gestes (luminosité, volume, avance,
+  pincer, appui long 2×), verrouillage, minuterie, vitesse, rotation, ouverture depuis
+  d'autres applications, plein écran réel, reprise de lecture, capture d'écran.
+
+MISE À JOUR (si vous avez déjà un dépôt GitHub pour Prisme)
+  Remplacez ces fichiers dans votre dépôt : index.html, VideoLibraryPlugin.java et package.json
+  (apk.yml et NativePlayerPlugin.java ne changent pas si vous avez déjà la version 1.4.1). Si vous venez
+  de la version 1.3, ajoutez aussi : PlaybackService.java, MainActivity.engine.java.txt,
+  et remplacez index.html et VideoLibraryPlugin.java. Ne touchez pas à MainActivity.java.
+  Sur GitHub : « Add file > Upload files » pour les fichiers, ou crayon (Edit) pour
+  remplacer un contenu, puis « Commit changes ».
+  La construction se relance seule (onglet « Actions », 8 à 15 minutes cette fois).
+  Téléchargez « Prisme-apk » et installez Prisme.apk PAR-DESSUS l'ancienne version.
+
+PREMIÈRE INSTALLATION (sans PC, dans le navigateur du téléphone ; si la page est trop
+petite : menu du navigateur > « Version pour ordinateur »)
+
+1. Décompressez ce zip dans l'appli Fichiers du téléphone.
+2. Sur github.com : créez un compte gratuit, puis « New repository » (nom : prisme),
+   en « Private » : le dépôt contient la clé de signature de votre application.
+3. « uploading an existing file » : envoyez ces 12 fichiers : index.html, icon.png,
+   package.json, capacitor.config.json, apk.yml, VideoLibraryPlugin.java,
+   MediaServer.java, MainActivity.java, NativePlayerPlugin.java, PlaybackService.java,
+   MainActivity.engine.java.txt, prisme.p12. Puis « Commit changes ».
+4. Ouvrez apk.yml, touchez le crayon (Edit) et, dans la zone du nom en haut, tapez
+   devant « apk.yml » :   .github/workflows/   (nom final : .github/workflows/apk.yml)
+   puis « Commit changes ». (Si le dépôt contient déjà .github/workflows/apk.yml,
+   remplacez plutôt son contenu et supprimez l'apk.yml resté à la racine.)
+5. Onglet « Actions » : « Construire Prisme.apk » se lance seul.
+6. Quand c'est vert : ouvrez l'exécution, « Artifacts » > « Prisme-apk », décompressez
+   pour obtenir Prisme.apk.
+7. Ouvrez Prisme.apk, autorisez l'installation depuis cette source. Si Play Protect
+   avertit : « Installer quand même ».
+
+À SAVOIR
+  - Au premier lancement, acceptez l'accès aux vidéos ; sinon touchez « Autoriser
+    l'accès » ou « Réglages » dans l'application, ou « Fichier… ».
+  - Avec le moteur avancé : pas de capture d'écran, de filtres d'image ni de zoom
+    (le moteur du téléphone les garde) ; l'enchaînement automatique de la vidéo
+    suivante n'est pas garanti quand l'application est en arrière-plan ; le moteur ne
+    lit que les vidéos de la bibliothèque ou ouvertes depuis une autre application
+    (pas celles choisies avec « Fichier… »).
+  - Le mini-lecteur demande Android 8 ou plus.
+  - Les favoris et dossiers sont propres à Prisme (ils ne déplacent pas les fichiers).

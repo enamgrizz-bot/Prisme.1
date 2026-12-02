@@ -1,0 +1,10 @@
+{
+  "appId": "com.prisme.player",
+  "appName": "Prisme",
+  "webDir": "www",
+  "backgroundColor": "#131025",
+  "android": {
+    "backgroundColor": "#131025",
+    "allowMixedContent": true
+  }
+}

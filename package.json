@@ -1,0 +1,13 @@
+{
+  "name": "prisme-android",
+  "productName": "Prisme",
+  "version": "1.6.0",
+  "description": "Prisme – lecteur vidéo hors ligne (version Android)",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}
